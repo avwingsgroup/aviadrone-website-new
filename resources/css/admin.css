@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+@source '../views/admin/**/*.blade.php';
+@source '../views/livewire/admin/**/*.blade.php';
+@source '../views/components/admin/**/*.blade.php';
+@source '../../app/Livewire/Admin/**/*.php';
+@source '../../app/Enums/*.php';
+@source '../../vendor/livewire/livewire/src/Features/SupportPagination/views/tailwind.blade.php';
+@source '../views/components/img.blade.php';
+@source '../views/components/layouts/admin*.blade.php';
+
+@theme {
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-navy-50: #eef4f9;
+    --color-navy-100: #d6e3ee;
+    --color-navy-500: #2d5f88;
+    --color-navy-600: #1a4b72;
+    --color-navy-700: #0b395a;
+    --color-navy-800: #082c46;
+    --color-navy-900: #061f33;
+    --color-navy-950: #031423;
+    --color-beacon: #f2b23a;
+}
+
+@utility a-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition disabled:opacity-50;
+}
+
+@layer base {
+    body { @apply bg-slate-50 font-sans text-slate-800 antialiased; }
+    [x-cloak] { display: none !important; }
+    :focus-visible { @apply outline-2 outline-offset-2 outline-navy-500; }
+}
+
+@layer components {
+    .a-input {
+        @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20 focus:outline-none disabled:bg-slate-100;
+    }
+    .a-label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600; }
+    .a-btn-primary { @apply a-btn bg-navy-700 text-white hover:bg-navy-800; }
+    .a-btn-secondary { @apply a-btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+    .a-btn-danger { @apply a-btn bg-rose-600 text-white hover:bg-rose-700; }
+    .a-card { @apply rounded-lg border border-slate-200 bg-white shadow-sm; }
+    .a-error { @apply mt-1 text-xs text-rose-600; }
+    .a-table { @apply min-w-full divide-y divide-slate-200 text-sm; }
+    .a-table th { @apply bg-slate-50 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
+    .a-table td { @apply px-4 py-3 align-top; }
+}

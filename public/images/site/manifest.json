@@ -1,0 +1,139 @@
+{
+ "about-drone": {
+  "widths": [
+   480,
+   960,
+   1199
+  ],
+  "width": 1199,
+  "height": 1799
+ },
+ "surveillance-gimbal": {
+  "widths": [
+   480,
+   800
+  ],
+  "width": 800,
+  "height": 584
+ },
+ "construction": {
+  "widths": [
+   480,
+   639
+  ],
+  "width": 639,
+  "height": 385
+ },
+ "pipeline": {
+  "widths": [
+   480,
+   634
+  ],
+  "width": 634,
+  "height": 334
+ },
+ "wind-inspection": {
+  "widths": [
+   480,
+   628
+  ],
+  "width": 628,
+  "height": 372
+ },
+ "telecom-tower": {
+  "widths": [
+   480,
+   618
+  ],
+  "width": 618,
+  "height": 342
+ },
+ "maritime-tanker": {
+  "widths": [
+   480,
+   800
+  ],
+  "width": 800,
+  "height": 375
+ },
+ "multispectral-map": {
+  "widths": [
+   282
+  ],
+  "width": 282,
+  "height": 179
+ },
+ "flare-stack": {
+  "widths": [
+   480,
+   594
+  ],
+  "width": 594,
+  "height": 334
+ },
+ "powerline": {
+  "widths": [
+   480,
+   610
+  ],
+  "width": 610,
+  "height": 375
+ },
+ "industry-oil-gas": {
+  "widths": [
+   480,
+   596
+  ],
+  "width": 596,
+  "height": 334
+ },
+ "crop-spraying": {
+  "widths": [
+   480,
+   611
+  ],
+  "width": 611,
+  "height": 407
+ },
+ "helicopter": {
+  "widths": [
+   480,
+   960,
+   1600
+  ],
+  "width": 1600,
+  "height": 1143
+ },
+ "vtol-sky": {
+  "widths": [
+   480,
+   640
+  ],
+  "width": 640,
+  "height": 360
+ },
+ "platform-vtol-compact": {
+  "widths": [],
+  "width": 423,
+  "height": 292,
+  "transparent": true
+ },
+ "platform-fixed-wing": {
+  "widths": [],
+  "width": 883,
+  "height": 353,
+  "transparent": true
+ },
+ "platform-vtol-long-range": {
+  "widths": [],
+  "width": 862,
+  "height": 341,
+  "transparent": true
+ },
+ "platform-multirotor": {
+  "widths": [],
+  "width": 589,
+  "height": 298,
+  "transparent": true
+ }
+}
