@@ -18,7 +18,7 @@
 
                 @if ($applications = (array) $service->t('applications'))
                     <div class="mt-16">
-                        <h2 class="heading-display text-4xl text-navy-900" data-reveal>{{ __('site.labels.applications') }}</h2>
+                        <h2 class="heading-display text-[1.35rem] text-navy-900" data-reveal>{{ __('site.labels.applications') }}</h2>
                         <ol class="mt-8 grid gap-px bg-navy-900/10 sm:grid-cols-2">
                             @foreach ($applications as $application)
                                 <li class="flex gap-5 bg-mist-100 p-6" data-reveal data-reveal-delay="{{ ($loop->index % 2) * 80 }}">
@@ -72,7 +72,7 @@
     <section class="border-t border-navy-900/10 bg-mist-200 py-20 lg:py-28" aria-labelledby="related-title">
         <div class="container-site">
             <div class="flex items-end justify-between gap-6">
-                <h2 id="related-title" class="heading-display text-4xl text-navy-900 sm:text-5xl" data-reveal>{{ __('site.labels.related_services') }}</h2>
+                <h2 id="related-title" class="heading-display text-[1.35rem] text-navy-900 sm:text-[1.8rem]" data-reveal>{{ __('site.labels.related_services') }}</h2>
                 <a href="{{ lroute('services.index') }}" class="link-arrow hidden sm:inline-flex">{{ __('site.actions.view_all_services') }} <x-lucide-arrow-right class="size-4" aria-hidden="true" /></a>
             </div>
             <x-sections.services-grid :services="$others->take(3)" class="mt-12" />

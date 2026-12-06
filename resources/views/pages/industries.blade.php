@@ -24,7 +24,7 @@
                 </div>
                 <div class="lg:col-span-6" data-reveal data-reveal-delay="120">
                     <span class="grid size-12 place-items-center bg-navy-700 text-white" aria-hidden="true">@svg('lucide-'.$industry->icon, 'size-6')</span>
-                    <h2 id="{{ $industry->slug }}-title" class="heading-display mt-6 text-4xl text-navy-900 sm:text-5xl">{{ $industry->t('title') }}</h2>
+                    <h2 id="{{ $industry->slug }}-title" class="heading-display mt-6 text-[1.35rem] text-navy-900 sm:text-[1.8rem]">{{ $industry->t('title') }}</h2>
                     <p class="mt-5 text-lg leading-relaxed text-ink-soft">{{ $industry->t('summary') }}</p>
                     <h3 class="eyebrow mt-10 text-signal-600">{{ __('site.labels.applications') }}</h3>
                     <ul class="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2" role="list">

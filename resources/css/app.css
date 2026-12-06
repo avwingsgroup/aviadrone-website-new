@@ -117,7 +117,38 @@
 
     /* Display type: thin condensed caps, as in the company profile. */
     .heading-display {
-        @apply font-display font-light uppercase leading-[0.95] tracking-[0.04em] hyphens-auto [overflow-wrap:anywhere];
+        @apply font-display font-light uppercase leading-[0.95] tracking-[0.04em] hyphens-auto wrap-anywhere;
+    }
+
+    /*
+     * Logo lockup. Geometry comes from the 418×144 master: the mark is the
+     * left 144px square; the wordmark crop starts at x=149 and is centred on
+     * y=76. --brand-name-scale enlarges the name around that anchor.
+     */
+    .brand-lockup {
+        --logo-h: 2.75rem;
+        --brand-name-scale: 1.1;
+        position: relative;
+        display: block;
+        height: var(--logo-h);
+        width: calc(var(--logo-h) * (149 + 269 * var(--brand-name-scale)) / 144);
+    }
+
+    .brand-lockup-mark {
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        height: 100%;
+        width: auto;
+    }
+
+    .brand-lockup-word {
+        position: absolute;
+        left: calc(var(--logo-h) * 149 / 144);
+        top: calc(var(--logo-h) * (76 - 12 * var(--brand-name-scale)) / 144);
+        height: calc(var(--logo-h) * 24 * var(--brand-name-scale) / 144);
+        width: auto;
+        max-width: none;
     }
 
     .eyebrow {

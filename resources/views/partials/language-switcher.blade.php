@@ -1,7 +1,7 @@
 @php($locale = app()->getLocale())
 <div x-data="{ lang: false }" @click.outside="lang = false" @keydown.escape="lang = false" class="relative hidden lg:block">
     <button type="button" @click="lang = ! lang" :aria-expanded="lang" aria-controls="language-menu" aria-haspopup="true"
-            class="flex min-h-11 items-center gap-2 px-3 font-mono text-xs font-medium uppercase tracking-[0.18em] opacity-90 transition-opacity hover:opacity-100">
+            class="flex min-h-11 items-center gap-2 px-3 font-mono text-[0.675rem] font-medium uppercase tracking-[0.18em] opacity-90 transition-opacity hover:opacity-100">
         <x-lucide-globe class="size-4" aria-hidden="true" />
         <span class="sr-only">{{ __('site.nav.choose_language') }}:</span>
         <span>{{ $locale }}</span>

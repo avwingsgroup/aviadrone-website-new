@@ -8,11 +8,26 @@ interface OfficePin {
     lng: number;
 }
 
+interface TileSource {
+    url: string;
+    attribution: string;
+}
+
+interface TileConfig {
+    primary: TileSource;
+    fallback?: TileSource | null;
+}
+
+/** How long the primary tile server gets to deliver its first tile. */
+const PRIMARY_TIMEOUT_MS = 5000;
+
 /**
  * Interactive office map. Leaflet (and its CSS) is only downloaded when the
- * map scrolls into view, keeping it out of the main bundle.
+ * map scrolls into view, keeping it out of the main bundle. Tile providers
+ * come from config('site.map'); if the primary one is unreachable (some
+ * networks block tile.openstreetmap.org) the fallback layer takes over.
  */
-export function officeMap(offices: OfficePin[]) {
+export function officeMap(offices: OfficePin[], tiles: TileConfig) {
     return {
         loaded: false,
         failed: false,
@@ -29,12 +44,24 @@ export function officeMap(offices: OfficePin[]) {
                     const [{ default: L }] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
                     const map = L.map(this.$refs.canvas, { scrollWheelZoom: false, attributionControl: true });
 
-                    // OpenStreetMap's volunteer tile servers suit low-traffic sites;
-                    // see the README before switching to a commercial provider.
-                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 18,
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-                    }).addTo(map);
+                    const layerFor = (source: TileSource) => L.tileLayer(source.url, { maxZoom: 18, attribution: source.attribution });
+                    const primary = layerFor(tiles.primary).addTo(map);
+
+                    const fallback = tiles.fallback;
+                    if (fallback?.url && fallback.url !== tiles.primary.url) {
+                        let primaryWorks = false;
+                        let switched = false;
+                        let errors = 0;
+                        const useFallback = () => {
+                            if (primaryWorks || switched) return;
+                            switched = true;
+                            map.removeLayer(primary);
+                            layerFor(fallback).addTo(map);
+                        };
+                        primary.on('tileload', () => { primaryWorks = true; });
+                        primary.on('tileerror', () => { if (++errors >= 3) useFallback(); });
+                        window.setTimeout(useFallback, PRIMARY_TIMEOUT_MS);
+                    }
 
                     const icon = L.divIcon({
                         className: '',

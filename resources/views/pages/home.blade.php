@@ -11,7 +11,7 @@
         <div class="container-site grid items-center gap-14 lg:grid-cols-12 lg:gap-20">
             <div class="lg:col-span-7">
                 <p class="eyebrow text-signal-600" data-reveal>{{ cms('intro.eyebrow') }}</p>
-                <h2 id="intro-title" class="heading-display mt-5 text-balance text-4xl text-navy-900 sm:text-5xl lg:text-6xl" data-reveal>{{ cms('intro.title') }}</h2>
+                <h2 id="intro-title" class="heading-display mt-5 text-balance text-[1.35rem] text-navy-900 sm:text-[1.8rem] lg:text-[2.25rem]" data-reveal>{{ cms('intro.title') }}</h2>
                 <div class="prose-site mt-8 max-w-2xl" data-reveal>
                     @foreach (preg_split('/\n\s*\n/', cms('intro.body')) as $paragraph)
                         <p>{{ $paragraph }}</p>

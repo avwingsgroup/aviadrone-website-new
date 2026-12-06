@@ -15,7 +15,7 @@
     <div class="container-site relative grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-12 lg:py-20">
         <div class="lg:col-span-4">
             <a href="{{ lroute('home') }}" class="inline-block" aria-label="{{ setting('company_name', 'Aviadrones & Energy') }}">
-                <img src="{{ asset('images/brand/logo-white.png') }}" alt="" width="418" height="144" loading="lazy" class="h-14 w-auto">
+                <x-brand-lockup variant="white" lazy class="[--logo-h:3.5rem]" />
             </a>
             <p class="mt-6 max-w-sm text-[0.95rem] leading-relaxed text-white/70">{{ cms('footer.tagline') }}</p>
 

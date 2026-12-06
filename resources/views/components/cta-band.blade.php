@@ -3,7 +3,7 @@
     <div class="absolute inset-0 -z-10 bg-topo" aria-hidden="true"></div>
     <div class="container-site grid items-center gap-10 py-16 lg:grid-cols-12 lg:py-24">
         <div class="lg:col-span-7" data-reveal>
-            <h2 class="heading-display text-balance text-4xl sm:text-5xl lg:text-6xl">{{ $title ?? cms('cta.title') }}</h2>
+            <h2 class="heading-display text-balance text-[1.35rem] sm:text-[1.8rem] lg:text-[2.25rem]">{{ $title ?? cms('cta.title') }}</h2>
             <p class="mt-6 max-w-2xl text-lg leading-relaxed text-white/70">{{ $body ?? cms('cta.body') }}</p>
         </div>
         <div class="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:justify-end" data-reveal data-reveal-delay="120">

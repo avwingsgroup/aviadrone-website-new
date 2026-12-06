@@ -9,7 +9,7 @@
             </span>
             <div class="min-w-0">
                 <p class="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-ink-soft">OPS-{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</p>
-                <h3 class="mt-1 font-display text-xl font-medium uppercase leading-tight hyphens-auto [overflow-wrap:anywhere] tracking-[0.06em] text-navy-900">{{ $item->t('title') }}</h3>
+                <h3 class="mt-1 font-display text-xl font-medium uppercase leading-tight hyphens-auto wrap-anywhere tracking-[0.06em] text-navy-900">{{ $item->t('title') }}</h3>
                 @if ($item->t('description'))
                     <p class="mt-2 text-[0.95rem] leading-relaxed text-ink-soft">{{ $item->t('description') }}</p>
                 @endif

@@ -77,4 +77,27 @@ return [
 
     'show_review_flags' => env('SITE_SHOW_REVIEW_FLAGS', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Contact map tiles
+    |--------------------------------------------------------------------------
+    |
+    | The office map loads the primary tile layer first. If none of its tiles
+    | arrive within a few seconds (some networks block tile.openstreetmap.org)
+    | it switches to the fallback layer. Check each provider's usage policy
+    | before launch; see "Map tiles" in the README.
+    |
+    */
+
+    'map' => [
+        'primary' => [
+            'url' => env('MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+            'attribution' => env('MAP_TILE_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
+        ],
+        'fallback' => [
+            'url' => env('MAP_TILE_FALLBACK_URL', 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png'),
+            'attribution' => env('MAP_TILE_FALLBACK_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.fr/">OpenStreetMap France</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
+        ],
+    ],
+
 ];

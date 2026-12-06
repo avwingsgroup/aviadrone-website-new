@@ -109,7 +109,7 @@
     @if ($pins->isNotEmpty())
         <section class="relative bg-navy-950" aria-labelledby="map-title">
             <h2 id="map-title" class="sr-only">{{ __('site.contact.map_title') }}</h2>
-            <div x-data="officeMap(@js($pins))" class="relative h-[28rem] lg:h-[34rem]">
+            <div x-data="officeMap(@js($pins), @js(config('site.map')))" class="relative h-[28rem] lg:h-[34rem]">
                 <div x-ref="canvas" class="absolute inset-0 z-0" role="region" aria-label="{{ __('site.contact.map_title') }}"></div>
                 <div x-show="! loaded && ! failed" class="absolute inset-0 grid place-items-center bg-navy-950 bg-topo font-mono text-xs uppercase tracking-[0.2em] text-white/60">{{ __('site.contact.map_loading') }}</div>
                 <div x-cloak x-show="failed" class="absolute inset-0 grid place-items-center bg-navy-950 text-white/70">{{ __('site.contact.map_failed') }}</div>

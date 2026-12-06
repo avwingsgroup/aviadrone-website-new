@@ -6,7 +6,7 @@
             <div class="max-w-3xl space-y-12">
                 @foreach (__('site.privacy.sections') as [$heading, $body])
                     <div>
-                        <h2 class="heading-display text-3xl text-navy-900">{{ $heading }}</h2>
+                        <h2 class="heading-display text-[1.125rem] text-navy-900">{{ $heading }}</h2>
                         <p class="mt-4 text-lg leading-relaxed text-ink-soft">{{ $body }}</p>
                     </div>
                 @endforeach

@@ -32,7 +32,7 @@ The multilingual corporate website and content admin for **Aviadrones and Energy
 | Scripts | TypeScript, built with Vite 8 |
 | Database | PostgreSQL (tests use in-memory SQLite) |
 | Icons | Lucide, via `mallardduck/blade-lucide-icons` |
-| Map | Leaflet with OpenStreetMap tiles, loaded only on the Contact page |
+| Map | Leaflet with OpenStreetMap tiles (automatic fallback to OpenStreetMap France), loaded only on the Contact page |
 | Fonts | DM Sans, self-hosted by the Vite fonts plugin |
 
 The only extra runtime PHP package is the icon set. The front end has no runtime npm dependencies apart from Leaflet.
@@ -77,6 +77,8 @@ These come on top of the standard Laravel variables. `.env.example` contains eve
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First administrator, created by `db:seed`. If no password is set, a random one is generated and printed once. |
 | `SITE_SHOW_REVIEW_FLAGS` | `true` shows "proposed / needs confirmation" badges to every visitor (useful on a staging site for client review). Default `false`: only signed-in users see them. |
 | `SITE_TITLE_SUFFIX` | Text appended to page titles ("Page title \| Aviadrones"). |
+| `MAP_TILE_URL`, `MAP_TILE_ATTRIBUTION` | Optional. Primary map tile layer for the Contact page. Default: OpenStreetMap. |
+| `MAP_TILE_FALLBACK_URL`, `MAP_TILE_FALLBACK_ATTRIBUTION` | Optional. Layer used when the primary delivers no tiles within 5 seconds. Default: OpenStreetMap France. |
 | `SEED_OVERWRITE_CONTENT` | `true` makes `db:seed` reset all website content to the seed files and **overwrite admin edits**. Leave it `false`. |
 | `CACHE_STORE` | `file`, `database` or `redis`. The page content cache works with any store. |
 
@@ -302,7 +304,7 @@ server {
 
 **Apache:** point the document root at `public/`. The included `public/.htaccess` handles routing. Add the HTTPS and www → non-www redirects in the virtual host.
 
-**Map tiles:** the Contact page map uses OpenStreetMap's public tile servers, which suit low-traffic sites under their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). For heavy traffic, switch the URL in `resources/ts/components/office-map.ts` to a commercial provider.
+**Map tiles:** the Contact page map loads OpenStreetMap's public tiles, which suit low-traffic sites under their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Some networks block `tile.openstreetmap.org`. If no tile arrives within 5 seconds, or three tiles fail, the map switches to OpenStreetMap France's community server, which needs no API key. To use a commercial provider (MapTiler, Stadia, Esri and others; most need an API key), set `MAP_TILE_URL` and `MAP_TILE_ATTRIBUTION` in `.env` and run `php artisan config:cache`. Don't use CARTO basemaps without a key: they now return "API key required" tiles. Both layers are configured in `config/site.php` under `map`.
 
 There is no scheduler or queue worker to run.
 

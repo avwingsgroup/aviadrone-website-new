@@ -56,7 +56,7 @@
                             <x-review-badge />
                         @endif
                     </div>
-                    <h2 class="heading-display mt-8 text-4xl text-navy-900">{{ cms("about.$key.title") }}</h2>
+                    <h2 class="heading-display mt-8 text-[1.35rem] text-navy-900">{{ cms("about.$key.title") }}</h2>
                     <p class="mt-5 text-lg leading-relaxed text-ink-soft">{{ cms("about.$key.body") }}</p>
                 </article>
             @endforeach

@@ -2,7 +2,7 @@
     @if ($sent)
         <div class="bg-white p-8 sm:p-12" role="status" aria-live="polite">
             <span class="grid size-14 place-items-center rounded-full bg-emerald-50 text-emerald-700" aria-hidden="true"><x-lucide-circle-check class="size-7" /></span>
-            <h3 class="heading-display mt-6 text-3xl text-navy-900 sm:text-4xl">{{ __('site.contact.success_title') }}</h3>
+            <h3 class="heading-display mt-6 text-[1.125rem] text-navy-900 sm:text-[1.35rem]">{{ __('site.contact.success_title') }}</h3>
             <p class="mt-4 max-w-xl text-lg leading-relaxed text-ink-soft">{{ __('site.contact.success_body') }}</p>
             <button type="button" wire:click="sendAnother" class="btn-outline mt-8">{{ __('site.contact.send_another') }}</button>
         </div>

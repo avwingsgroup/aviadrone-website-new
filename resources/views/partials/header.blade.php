@@ -14,19 +14,23 @@
 <header
     x-data="siteHeader(@js($overHero))"
     @keydown.escape.window="open = false"
-    @class(['fixed inset-x-0 top-0 z-50 transition-colors duration-500 ease-flight', 'text-white' => $overHero, 'bg-mist-100/95 text-navy-900 shadow-[0_1px_0_rgb(11_57_90/0.08)] backdrop-blur-md' => ! $overHero])
-    :class="{ 'bg-mist-100/95 text-navy-900 shadow-[0_1px_0_rgb(11_57_90/0.08)] backdrop-blur-md': solid, 'text-white': ! solid }"
+    @class(['fixed inset-x-0 top-0 z-50 transition-colors duration-500 ease-flight', 'text-white' => $overHero, 'text-navy-900 shadow-[0_1px_0_rgb(11_57_90/0.08)]' => ! $overHero])
+    :class="{ 'text-navy-900 shadow-[0_1px_0_rgb(11_57_90/0.08)]': solid, 'text-white': ! solid }"
 >
+    {{-- Solid background lives on its own layer: a backdrop-filter on the header itself would
+         become the containing block for the fixed mobile drawer and collapse it to zero height. --}}
+    <div @class(['pointer-events-none absolute inset-0 -z-10 bg-mist-100/95 backdrop-blur-md transition-opacity duration-500 ease-flight', 'opacity-0' => $overHero])
+         :class="{ 'opacity-0': ! solid }" aria-hidden="true"></div>
     <div class="container-site flex h-20 items-center justify-between gap-6">
         {{-- Logo (white over the hero, navy elsewhere) --}}
-        <a href="{{ lroute('home') }}" class="relative block h-11 w-[8.5rem] shrink-0" aria-label="{{ setting('company_name', 'Aviadrones & Energy') }} — {{ __('site.nav.home') }}">
-            <img src="{{ asset('images/brand/logo.png') }}" alt="" width="418" height="144" class="absolute inset-0 h-full w-full object-contain object-left transition-opacity duration-300 {{ $overHero ? 'opacity-0' : '' }}" :class="solid ? 'opacity-100' : 'opacity-0'">
-            <img src="{{ asset('images/brand/logo-white.png') }}" alt="" width="418" height="144" class="absolute inset-0 h-full w-full object-contain object-left transition-opacity duration-300 {{ $overHero ? '' : 'opacity-0' }}" :class="solid ? 'opacity-0' : 'opacity-100'">
+        <a href="{{ lroute('home') }}" class="relative block shrink-0" aria-label="{{ setting('company_name', 'Aviadrones & Energy') }} — {{ __('site.nav.home') }}">
+            <x-brand-lockup @class(['transition-opacity duration-300', 'opacity-0' => $overHero]) x-bind:class="solid ? 'opacity-100' : 'opacity-0'" />
+            <x-brand-lockup variant="white" @class(['absolute inset-0 transition-opacity duration-300', 'opacity-0' => ! $overHero]) x-bind:class="solid ? 'opacity-0' : 'opacity-100'" />
         </a>
 
         {{-- Desktop navigation --}}
         <nav aria-label="{{ __('site.nav.main') }}" class="hidden lg:block">
-            <ul class="flex items-center gap-0.5 whitespace-nowrap font-display text-[0.8rem] font-medium uppercase tracking-[0.06em] xl:text-[0.85rem]">
+            <ul class="flex items-center gap-0.5 whitespace-nowrap font-display text-[0.72rem] font-medium uppercase tracking-[0.06em] xl:text-[0.765rem]">
                 <li>
                     <a href="{{ lroute('about') }}" @class(['relative px-3 py-2 transition-opacity hover:opacity-100', 'opacity-100' => $is('about'), 'opacity-80' => ! $is('about')]) @if ($is('about')) aria-current="page" @endif>{{ __('site.nav.about') }}</a>
                 </li>
@@ -94,7 +98,7 @@
         <div class="flex items-center gap-2">
             @include('partials.language-switcher')
 
-            <a href="{{ lroute('contact') }}" @class(['hidden min-h-11 items-center gap-2 whitespace-nowrap border px-5 font-display text-[0.8rem] font-medium uppercase tracking-[0.06em] transition-colors xl:inline-flex', 'border-white/50 text-white hover:bg-white hover:text-navy-900' => $overHero, 'border-navy-700 bg-navy-700 text-white hover:bg-navy-900' => ! $overHero])
+            <a href="{{ lroute('contact') }}" @class(['hidden min-h-11 items-center gap-2 whitespace-nowrap border px-5 font-display text-[0.72rem] font-medium uppercase tracking-[0.06em] transition-colors xl:inline-flex', 'border-white/50 text-white hover:bg-white hover:text-navy-900' => $overHero, 'border-navy-700 bg-navy-700 text-white hover:bg-navy-900' => ! $overHero])
                :class="{ 'border-navy-700 bg-navy-700 text-white hover:bg-navy-900': solid, 'border-white/50 text-white hover:bg-white hover:text-navy-900': ! solid }">
                 {{ __('site.actions.request_consultation') }}
             </a>
@@ -110,19 +114,19 @@
     {{-- Mobile drawer --}}
     <div id="mobile-menu" x-cloak x-show="open" x-transition.opacity.duration.300ms class="fixed inset-x-0 bottom-0 top-20 overflow-y-auto bg-navy-950 bg-topo text-white lg:hidden">
         <nav aria-label="{{ __('site.nav.main') }}" class="container-site py-8">
-            <ul class="space-y-1 font-display text-2xl font-light uppercase tracking-[0.08em]">
+            <ul class="space-y-1 font-display text-[0.6rem] font-light uppercase tracking-[0.08em]">
                 <li><a href="{{ lroute('home') }}" class="block border-b border-white/10 py-3">{{ __('site.nav.home') }}</a></li>
                 <li><a href="{{ lroute('about') }}" class="block border-b border-white/10 py-3">{{ __('site.nav.about') }}</a></li>
                 <li x-data="{ sub: false }" class="border-b border-white/10">
                     <button type="button" @click="sub = ! sub" :aria-expanded="sub" class="flex w-full items-center justify-between py-3 uppercase">
                         {{ __('site.nav.services') }}
-                        <x-lucide-plus class="size-5 transition-transform" ::class="sub && 'rotate-45'" aria-hidden="true" />
+                        <x-lucide-plus class="size-3 transition-transform" ::class="sub && 'rotate-45'" aria-hidden="true" />
                     </button>
-                    <ul x-show="sub" x-collapse class="space-y-1 pb-4 font-sans text-base normal-case tracking-normal text-white/80">
+                    <ul x-show="sub" x-collapse class="space-y-1 pb-4 font-sans text-[0.5rem] normal-case tracking-normal text-white/80">
                         @foreach ($services as $service)
-                            <li><a href="{{ lroute('services.show', ['service' => $service->slug]) }}" class="flex items-center gap-3 py-2">@svg('lucide-'.$service->icon, 'size-4 text-signal-300', ['aria-hidden' => 'true']) {{ $service->t('title') }}</a></li>
+                            <li><a href="{{ lroute('services.show', ['service' => $service->slug]) }}" class="flex items-center gap-2 py-2">@svg('lucide-'.$service->icon, 'size-3 text-signal-300', ['aria-hidden' => 'true']) {{ $service->t('title') }}</a></li>
                         @endforeach
-                        <li><a href="{{ lroute('services.index') }}" class="flex items-center gap-3 py-2 text-white">{{ __('site.nav.all_services') }} <x-lucide-arrow-right class="size-4" aria-hidden="true" /></a></li>
+                        <li><a href="{{ lroute('services.index') }}" class="flex items-center gap-2 py-2 text-white">{{ __('site.nav.all_services') }} <x-lucide-arrow-right class="size-3" aria-hidden="true" /></a></li>
                     </ul>
                 </li>
                 <li><a href="{{ lroute('industries') }}" class="block border-b border-white/10 py-3">{{ __('site.nav.industries') }}</a></li>

@@ -16,7 +16,7 @@
             {{ $eyebrow }}
         </p>
     @endif
-    <{{ $as }} @if ($id) id="{{ $id }}" @endif @class(['heading-display mt-4 text-balance text-4xl sm:text-5xl lg:text-6xl', 'text-white' => $dark, 'text-navy-900' => ! $dark])>{{ $title }}</{{ $as }}>
+    <{{ $as }} @if ($id) id="{{ $id }}" @endif @class(['heading-display mt-4 text-balance text-[1.35rem] sm:text-[1.8rem] lg:text-[2.25rem]', 'text-white' => $dark, 'text-navy-900' => ! $dark])>{{ $title }}</{{ $as }}>
     @if ($intro)
         <p @class(['mt-6 text-lg leading-relaxed', 'text-white/70' => $dark, 'text-ink-soft' => ! $dark])>{{ $intro }}</p>
     @endif
