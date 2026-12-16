@@ -1,0 +1,185 @@
+# Tests every push and pull request. Pushes to main are then deployed to the
+# production VPS over SSH. Setup guide: docs/DEPLOYMENT.md
+#
+# The VPS never pulls from GitHub: the release is built here and uploaded, so no
+# deploy key is needed on the server (and none can clash with another
+# repository deployed to the same machine).
+
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # vendor/ is built here, so keep this in step with the PHP version on the VPS.
+  PHP_VERSION: '8.5'
+  NODE_VERSION: '24'
+  PHP_EXTENSIONS: mbstring, intl, gd, exif, fileinfo, pdo_sqlite, pdo_pgsql
+
+jobs:
+  test:
+    name: Test and build assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Locate Composer cache
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Build front-end assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test --compact
+
+      - name: Keep the built assets for deployment
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: public-build
+          path: public/build
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to production
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    env:
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      PHP_FPM_SERVICE: ${{ vars.PHP_FPM_SERVICE }}
+      PHP_BIN: ${{ vars.PHP_BIN || 'php' }}
+      KEEP_RELEASES: ${{ vars.KEEP_RELEASES || '5' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check settings
+        run: |
+          [ -n "$DEPLOY_PATH" ] || { echo "::error::Set the DEPLOY_PATH variable on the production environment (docs/DEPLOYMENT.md, step 10)."; exit 1; }
+          echo "RELEASE=$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Locate Composer cache
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install production PHP dependencies
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: public-build
+          path: public/build
+
+      - name: Package release
+        run: |
+          tar --exclude-vcs \
+            --exclude=./node_modules --exclude=./tests --exclude=./docs --exclude=./storage \
+            --exclude=./.github --exclude=./.ai --exclude=./.claude --exclude=./.vscode --exclude=./.idea \
+            --exclude='./.env*' --exclude=./public/storage --exclude=./public/hot \
+            --exclude=./phpunit.xml --exclude=./.phpunit.cache --exclude=./AGENTS.md --exclude=./CLAUDE.md --exclude=./boost.json \
+            -czf "$RUNNER_TEMP/release.tar.gz" .
+          ls -lh "$RUNNER_TEMP/release.tar.gz"
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          for name in SSH_PRIVATE_KEY SSH_KNOWN_HOSTS SSH_HOST SSH_USER; do
+            [ -n "${!name}" ] || { echo "::error::Add the $name secret to the production environment (docs/DEPLOYMENT.md, step 10)."; exit 1; }
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host production
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Upload release
+        run: ssh production "mkdir -p '$DEPLOY_PATH/releases/$RELEASE' && tar -xzf - -C '$DEPLOY_PATH/releases/$RELEASE'" < "$RUNNER_TEMP/release.tar.gz"
+
+      - name: Activate release
+        id: activate
+        run: ssh production "PHP_BIN='$PHP_BIN' bash -s -- activate '$DEPLOY_PATH' '$RELEASE' '$PHP_FPM_SERVICE' '$KEEP_RELEASES'" < .github/scripts/release.sh
+
+      - name: Health check
+        if: vars.APP_URL != ''
+        run: curl --fail --silent --show-error --location --retry 5 --retry-delay 3 --retry-all-errors --output /dev/null --write-out '%{http_code} %{url_effective}\n' "${{ vars.APP_URL }}/en"
+
+      - name: Roll back if the new release is unhealthy
+        if: failure() && steps.activate.outcome == 'success'
+        run: ssh production "PHP_BIN='$PHP_BIN' bash -s -- rollback '$DEPLOY_PATH' '$PHP_FPM_SERVICE'" < .github/scripts/release.sh
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

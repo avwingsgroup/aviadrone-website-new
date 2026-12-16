@@ -100,4 +100,25 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Seeding
+    |--------------------------------------------------------------------------
+    |
+    | Read through config (not env()) so "db:seed" also works on a server
+    | where the configuration is cached by "artisan optimize".
+    |
+    | admin: the first administrator account. Without a password a random one
+    | is generated and printed once.
+    | overwrite_content: true resets all website content to the seed files
+    | (overwrites admin edits). Keep false in production.
+    |
+    */
+
+    'seed' => [
+        'admin_email' => env('ADMIN_EMAIL', 'admin@aviadrones.com'),
+        'admin_password' => env('ADMIN_PASSWORD'),
+        'overwrite_content' => (bool) env('SEED_OVERWRITE_CONTENT', false),
+    ],
+
 ];

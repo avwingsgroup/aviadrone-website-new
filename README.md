@@ -26,7 +26,7 @@ The multilingual corporate website and content admin for **Aviadrones and Energy
 
 | Layer | Technology |
 |---|---|
-| Backend | Laravel 13, PHP 8.3+ (developed on PHP 8.5) |
+| Backend | Laravel 13, PHP 8.4.1+ (developed on PHP 8.5) |
 | Interactivity | Livewire 4 with Alpine.js (bundled with Livewire) |
 | Styling | Tailwind CSS 4 |
 | Scripts | TypeScript, built with Vite 8 |
@@ -222,7 +222,11 @@ The feature tests (`tests/Feature`) cover:
 
 ## Production deployment
 
-**Server:** PHP 8.3+ with the extensions listed above, PostgreSQL 14+, Nginx or Apache, Node 20+ (build step only), HTTPS.
+**Automatic deployment (recommended):** GitHub Actions tests every push and deploys `main` to the VPS over SSH, with release folders, instant switch-over, a health check and automatic rollback. The one-time server setup, including how to run it next to another project on the same VPS, is described step by step in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The workflow is `.github/workflows/deploy.yml`.
+
+The manual steps below are for servers deployed by hand.
+
+**Server:** PHP 8.4.1+ (the locked Symfony 8 packages require it) with the extensions listed above, PostgreSQL 14+, Nginx or Apache, Node 20+ (build step only), HTTPS.
 
 **First deployment**
 

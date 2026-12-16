@@ -21,13 +21,14 @@ class DatabaseSeeder extends Seeder
      */
     private function seedAdministrator(): void
     {
-        $email = env('ADMIN_EMAIL', 'admin@aviadrones.com');
+        $email = config('site.seed.admin_email');
+        $configuredPassword = config('site.seed.admin_password');
 
         if (User::where('email', $email)->exists()) {
             return;
         }
 
-        $password = env('ADMIN_PASSWORD') ?: Str::password(16, symbols: false);
+        $password = $configuredPassword ?: Str::password(16, symbols: false);
 
         User::create([
             'name' => 'Administrator',
@@ -37,7 +38,7 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        if (! env('ADMIN_PASSWORD')) {
+        if (! $configuredPassword) {
             $this->command?->warn("Admin account created: {$email} / {$password}  (change it after first login)");
         }
     }

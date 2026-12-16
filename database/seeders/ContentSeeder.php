@@ -39,7 +39,7 @@ class ContentSeeder extends Seeder
 
     public function run(): void
     {
-        $this->overwrite = filter_var(env('SEED_OVERWRITE_CONTENT', false), FILTER_VALIDATE_BOOL);
+        $this->overwrite = filter_var(config('site.seed.overwrite_content'), FILTER_VALIDATE_BOOL);
 
         foreach (array_keys(config('site.locales')) as $locale) {
             $path = __DIR__."/content/{$locale}.php";
