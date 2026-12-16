@@ -115,6 +115,14 @@ Generate a password with: `openssl rand -base64 30 | tr -d '/+='`.
 
 If the other project also uses PostgreSQL, this adds a separate database and role and does not touch its data.
 
+**Several PostgreSQL versions on one server.** Each version runs as its own "cluster" on its own port. `pg_lsclusters` lists them. The commands above use the default cluster (usually port 5432). To use another one, add its port to both commands (`psql -p 5434 ...`, `createdb -p 5434 ...`) and set the same `DB_PORT` in step 7. A role created in one cluster does not exist in the others.
+
+Test the login exactly as the website will use it (it asks for the password):
+
+```bash
+psql -h 127.0.0.1 -p 5432 -U aviadrones -d aviadrones -c 'select 1'
+```
+
 ## Step 4: Create the folders for the deploy user
 
 This guide uses your existing deploy user, `usir`, the same one your other deployments use. It can already sign in over SSH, so no new Linux user is needed.
@@ -246,6 +254,8 @@ sudo chown usir:usir /var/www/aviadrones/shared/.env
 
 Notes:
 
+- `DB_PASSWORD` must be on a single line with no spaces around `=`. If the password contains anything other than letters and digits, wrap it in single quotes: `DB_PASSWORD='...'`. Unquoted, a `#` starts a comment and cuts the password short; inside double quotes, `$` is replaced.
+- `DB_PORT` must be the port of the PostgreSQL cluster where you created the database in step 3.
 - `APP_URL` must be the final `https://` address with no trailing slash. Canonical links, the sitemap and emails use it.
 - `SEED_OVERWRITE_CONTENT` must stay `false`. Every deployment adds new website content, and `true` would reset all content edited in the admin.
 - `SITE_INQUIRY_EMAIL`, `GOOGLE_ANALYTICS_ID` and `GOOGLE_SITE_VERIFICATION` are copied into **Admin › Site settings** on the first deployment. Change them in the admin afterwards.
@@ -525,6 +535,8 @@ sudo tar -czf /var/backups/aviadrones-storage-$(date +%F).tar.gz -C /var/www/avi
 | `ERROR: /var/www/aviadrones/shared/.env is missing` | Create the file (step 7). |
 | `ERROR: the deploy user may not run 'sudo systemctl reload ...'` | The sudoers rule is missing or names a different PHP-FPM service than the `PHP_FPM_SERVICE` variable (step 6). Nothing was switched; fix it and re-run the workflow. |
 | Migrations fail with `could not connect` or `password authentication failed` | Check `DB_*` in `.env` against step 3. |
+| Migrations fail with `fe_sendauth: no password supplied` | Laravel read an empty `DB_PASSWORD`: the line is missing, empty, or cut short by an unquoted `#` (step 7 notes). |
+| Migrations fail with `role "aviadrones" does not exist` | The role was created in a different PostgreSQL cluster than the one on `DB_PORT` (step 3). |
 | Health check fails, `502 Bad Gateway` | PHP-FPM pool not running, or the socket path differs between step 5 and the Nginx file. Check `sudo systemctl status php8.5-fpm` and `ls -l /run/php/aviadrones.sock`. |
 | Health check fails, `500` | Read the newest file in `shared/storage/logs`. Usually a wrong `.env` value. |
 | Health check fails, `404` or another site appears | The Nginx file is not enabled, or DNS does not point to this server yet (step 9). |

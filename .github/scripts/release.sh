@@ -49,6 +49,22 @@ check_fpm_reload_allowed() {
     fi
 }
 
+use_only_shared_env() {
+    # A deploy user shared with other projects may have settings such as
+    # DB_PASSWORD in its environment. Laravel lets real environment variables
+    # override .env, while PHP-FPM clears them, so artisan would use different
+    # settings than the website. Drop them: artisan then reads shared/.env only.
+    local name
+    for name in $(compgen -e); do
+        case "$name" in
+        APP_* | DB_* | DATABASE_URL | CACHE_* | SESSION_* | QUEUE_* | MAIL_* | REDIS_* | LOG_* | FILESYSTEM_* | BROADCAST_* | AWS_*)
+            echo "--> Ignoring $name from the deploy user's environment (shared/.env is used instead)"
+            unset "$name"
+            ;;
+        esac
+    done
+}
+
 point_current_at() {
     # Atomic swap: visitors get either the old or the new release, never a mix.
     ln -sfn "$1" "$app_root/current.next"
@@ -132,6 +148,7 @@ main() {
         [ -f "$app_root/shared/.env" ] || fail "$app_root/shared/.env is missing. Create it first (docs/DEPLOYMENT.md, step 7)."
         check_fpm_reload_allowed "$fpm_service"
 
+        use_only_shared_env
         cd "$dir"
         link_shared_files "$app_root/shared"
 
