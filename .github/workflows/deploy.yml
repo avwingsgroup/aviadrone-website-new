@@ -150,10 +150,21 @@ jobs:
           for name in SSH_PRIVATE_KEY SSH_KNOWN_HOSTS SSH_HOST SSH_USER; do
             [ -n "${!name}" ] || { echo "::error::Add the $name secret to the production environment (docs/DEPLOYMENT.md, step 10)."; exit 1; }
           done
+          # Stray spaces, line breaks or Windows line endings pasted into a secret
+          # are a common cause of "Permission denied".
+          SSH_HOST=$(printf '%s' "$SSH_HOST" | tr -d '[:space:]')
+          SSH_PORT=$(printf '%s' "$SSH_PORT" | tr -d '[:space:]')
+          SSH_USER=$(printf '%s' "$SSH_USER" | tr -d '[:space:]')
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub 2>/dev/null; then
+            echo "::error::SSH_PRIVATE_KEY is not a valid private key without a passphrase. Paste the whole private key file, including the BEGIN and END lines (docs/DEPLOYMENT.md, step 8)."
+            exit 1
+          fi
+          echo "Deploy key fingerprint: $(ssh-keygen -lf ~/.ssh/deploy_key.pub)"
+          echo "Connecting as user '$SSH_USER' on port $SSH_PORT"
           cat > ~/.ssh/config <<EOF
           Host production
             HostName $SSH_HOST
@@ -161,9 +172,18 @@ jobs:
             User $SSH_USER
             IdentityFile ~/.ssh/deploy_key
             IdentitiesOnly yes
+            BatchMode yes
+            PasswordAuthentication no
             StrictHostKeyChecking yes
             ServerAliveInterval 30
           EOF
+
+      - name: Test SSH connection
+        run: |
+          ssh production true || {
+            echo "::error::The server refused the deploy key. Compare the fingerprint printed in 'Configure SSH' with 'sudo ssh-keygen -lf /home/aviadrones/.ssh/authorized_keys' on the server, and see Troubleshooting in docs/DEPLOYMENT.md."
+            exit 1
+          }
 
       - name: Upload release
         run: ssh production "mkdir -p '$DEPLOY_PATH/releases/$RELEASE' && tar -xzf - -C '$DEPLOY_PATH/releases/$RELEASE'" < "$RUNNER_TEMP/release.tar.gz"

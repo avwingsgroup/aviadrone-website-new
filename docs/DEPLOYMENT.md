@@ -29,13 +29,13 @@ Everything this site needs is kept separate:
 
 | | This site | Your other project |
 |---|---|---|
-| Linux user | `aviadrones` (new) | unchanged |
+| Linux user | your existing deploy user `usir` | unchanged |
 | Folder | `/var/www/aviadrones` (new) | unchanged |
 | PHP-FPM | own pool and socket, `/run/php/aviadrones.sock` | unchanged |
 | Nginx | own file, `/etc/nginx/sites-available/aviadrones.com` | unchanged |
 | Database | own PostgreSQL database and user | unchanged |
 | HTTPS certificate | own Let's Encrypt certificate | unchanged |
-| SSH key used by GitHub | new key, only for the `aviadrones` user | unchanged |
+| SSH key used by GitHub | new key for `usir`, only in this repository's secrets | unchanged |
 | GitHub secrets | this repository's `production` environment | unchanged |
 
 Shared, and only **reloaded** (never restarted or reconfigured): Nginx and the PHP-FPM service. A reload is graceful: requests in progress on the other project finish normally.
@@ -115,18 +115,20 @@ Generate a password with: `openssl rand -base64 30 | tr -d '/+='`.
 
 If the other project also uses PostgreSQL, this adds a separate database and role and does not touch its data.
 
-## Step 4: Create the deploy user and folders
+## Step 4: Create the folders for the deploy user
+
+This guide uses your existing deploy user, `usir`, the same one your other deployments use. It can already sign in over SSH, so no new Linux user is needed.
 
 ```bash
-sudo adduser --disabled-password --gecos "Aviadrones website" aviadrones
+id usir                                   # confirms the user and shows its group
 sudo mkdir -p /var/www/aviadrones/releases /var/www/aviadrones/shared
-sudo chown -R aviadrones:aviadrones /var/www/aviadrones
+sudo chown -R usir:usir /var/www/aviadrones
 sudo chmod 755 /var/www/aviadrones
 ```
 
-The site's files belong to `aviadrones`, and its PHP code runs as `aviadrones` (step 5), so it can write uploads and logs without opening permissions to other users. Nginx only needs to read files, which the default permissions allow.
+If `id usir` shows a main group other than `usir`, use that group in the `chown` above and in step 5.
 
-If `/etc/ssh/sshd_config` contains an `AllowUsers` or `AllowGroups` line, add `aviadrones` to it and run `sudo systemctl reload ssh`.
+The site's files belong to `usir`, and its PHP code also runs as `usir` (step 5). That matters: the deployment runs `artisan` as `usir`, and the website writes the same logs and cache files, so both must be the same user. Nginx only needs to read files, which the default permissions allow.
 
 ## Step 5: Create a PHP-FPM pool for the site
 
@@ -135,8 +137,8 @@ Create `/etc/php/8.5/fpm/pool.d/aviadrones.conf`:
 ```bash
 sudo tee /etc/php/8.5/fpm/pool.d/aviadrones.conf > /dev/null <<'EOF'
 [aviadrones]
-user = aviadrones
-group = aviadrones
+user = usir
+group = usir
 
 listen = /run/php/aviadrones.sock
 listen.owner = www-data
@@ -169,10 +171,13 @@ If Nginx runs as a user other than `www-data`, use that user for `listen.owner` 
 After switching releases, the deployment reloads PHP-FPM so the new code is picked up. Allow exactly that one command without a password:
 
 ```bash
-echo 'aviadrones ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.5-fpm' | sudo tee /etc/sudoers.d/aviadrones-deploy > /dev/null
+echo 'usir ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.5-fpm' | sudo tee /etc/sudoers.d/aviadrones-deploy > /dev/null
 sudo chmod 440 /etc/sudoers.d/aviadrones-deploy
 sudo visudo -cf /etc/sudoers.d/aviadrones-deploy      # must print "parsed OK"
+sudo -u usir sudo -n -l systemctl reload php8.5-fpm   # must print the command, not ask for a password
 ```
+
+This only adds one permission; whatever `usir` may already do with `sudo` for your other deployments stays as it is.
 
 ## Step 7: Create the production settings file
 
@@ -185,7 +190,7 @@ php8.5 -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'
 Then create `/var/www/aviadrones/shared/.env`:
 
 ```bash
-sudo -u aviadrones nano /var/www/aviadrones/shared/.env
+sudo -u usir nano /var/www/aviadrones/shared/.env
 ```
 
 Contents (start from this and fill in the marked values):
@@ -236,7 +241,7 @@ SEED_OVERWRITE_CONTENT=false
 
 ```bash
 sudo chmod 600 /var/www/aviadrones/shared/.env
-sudo chown aviadrones:aviadrones /var/www/aviadrones/shared/.env
+sudo chown usir:usir /var/www/aviadrones/shared/.env
 ```
 
 Notes:
@@ -256,19 +261,22 @@ ssh-keygen -t ed25519 -C "github-actions aviadrone-website-new" -f aviadrones_de
 
 This makes two files: `aviadrones_deploy` (private, goes to GitHub in step 10) and `aviadrones_deploy.pub` (public, goes on the server).
 
-Install the public key for the `aviadrones` user on the server:
+Add the public key to `usir`'s authorized keys on the server. `tee -a` **appends** a line, so the keys your other deployments use keep working:
 
 ```bash
-sudo -u aviadrones mkdir -p -m 700 /home/aviadrones/.ssh
-echo 'PASTE THE ONE LINE FROM aviadrones_deploy.pub' | sudo -u aviadrones tee -a /home/aviadrones/.ssh/authorized_keys > /dev/null
-sudo chmod 600 /home/aviadrones/.ssh/authorized_keys
+echo 'PASTE THE ONE LINE FROM aviadrones_deploy.pub' | sudo -u usir tee -a /home/usir/.ssh/authorized_keys > /dev/null
+sudo -u usir chmod 600 /home/usir/.ssh/authorized_keys
 ```
+
+(If `usir`'s home is not `/home/usir`, `getent passwd usir` shows it.)
 
 Test it from your computer. It should print the server's hostname without asking for a password:
 
 ```bash
-ssh -i aviadrones_deploy aviadrones@YOUR_SERVER_IP hostname
+ssh -i aviadrones_deploy -o IdentitiesOnly=yes usir@YOUR_SERVER_IP hostname
 ```
+
+You could instead reuse the private key your other project's workflow uses, if you still have that file: SSH keys for logging in to your server are not tied to one GitHub repository, so there is no "Key is already in use" conflict. A separate key is still better, because each project's access can then be revoked on its own.
 
 Record the server's host key, so GitHub can verify it is talking to your server:
 
@@ -280,7 +288,7 @@ Keep the output (several lines) for step 10. To be sure it is genuine, compare t
 
 Scan exactly the address you will put in the `SSH_HOST` secret, and with the same port. The lines start with that address, and SSH only trusts them for it. If `SSH_HOST` will be a hostname, run `ssh-keyscan -p 22 your.hostname` instead.
 
-Use this new key only for this site. The other project's keys stay as they are, and this one can be revoked on its own by deleting its line from `/home/aviadrones/.ssh/authorized_keys`.
+Use this new key only for this site. The other project's keys stay as they are, and this one can be revoked on its own by deleting its line from `/home/usir/.ssh/authorized_keys`.
 
 ## Step 9: Configure Nginx and HTTPS
 
@@ -423,7 +431,7 @@ Optionally, under **Deployment branches and tags**, choose "Selected branches" a
 |---|---|
 | `SSH_HOST` | `YOUR_SERVER_IP` (or a hostname that points to it) |
 | `SSH_PORT` | `22`, or your custom SSH port |
-| `SSH_USER` | `aviadrones` |
+| `SSH_USER` | `usir` |
 | `SSH_PRIVATE_KEY` | the full contents of `aviadrones_deploy` from step 8, including the `-----BEGIN` and `-----END` lines |
 | `SSH_KNOWN_HOSTS` | the full `ssh-keyscan` output from step 8 |
 
@@ -457,7 +465,7 @@ The first run takes about 4–6 minutes. The "Activate release" step shows the m
 Deployments add website content but never create user accounts. Create the first administrator once:
 
 ```bash
-sudo -u aviadrones bash -c 'cd /var/www/aviadrones/current && /usr/bin/php8.5 artisan db:seed --force'
+sudo -u usir bash -c 'cd /var/www/aviadrones/current && /usr/bin/php8.5 artisan db:seed --force'
 ```
 
 The account uses `ADMIN_EMAIL` from `.env`. If `ADMIN_PASSWORD` was left empty in step 7, a random password is printed here **once**. Copy it, then sign in at https://aviadrones.com/admin and change the password.
@@ -477,7 +485,7 @@ Then work through "Before going live" in the README: confirm the flagged contact
 ```bash
 ls -1 /var/www/aviadrones/releases/*/.deployed      # releases that went live, oldest first
 readlink /var/www/aviadrones/current                # the live one
-sudo -u aviadrones ln -sfn /var/www/aviadrones/releases/PREVIOUS-RELEASE /var/www/aviadrones/current
+sudo -u usir ln -sfn /var/www/aviadrones/releases/PREVIOUS-RELEASE /var/www/aviadrones/current
 sudo systemctl reload php8.5-fpm
 ```
 
@@ -488,7 +496,7 @@ Rolling back changes the code only. Database migrations are not undone, so it is
 **Change a setting in `.env`:** edit `/var/www/aviadrones/shared/.env`, then rebuild the config cache:
 
 ```bash
-sudo -u aviadrones bash -c 'cd /var/www/aviadrones/current && /usr/bin/php8.5 artisan optimize'
+sudo -u usir bash -c 'cd /var/www/aviadrones/current && /usr/bin/php8.5 artisan optimize'
 sudo systemctl reload php8.5-fpm
 ```
 
@@ -511,7 +519,8 @@ sudo tar -czf /var/backups/aviadrones-storage-$(date +%F).tar.gz -C /var/www/avi
 
 | Symptom | Cause and fix |
 |---|---|
-| `Permission denied (publickey)` in "Upload release" | The public key is missing or wrong in `/home/aviadrones/.ssh/authorized_keys`, the `SSH_PRIVATE_KEY` secret is incomplete (it must include the BEGIN/END lines), or `sshd_config` has `AllowUsers` without `aviadrones` (step 4). |
+| `Permission denied (publickey)` or `(publickey,password)` in "Test SSH connection" | The server refused the key. Compare the fingerprint printed by "Configure SSH" with `sudo ssh-keygen -lf /home/usir/.ssh/authorized_keys`. Check that `/home/usir` and `.ssh` belong to `usir` and are not group-writable, and that the `SSH_USER` secret is exactly `usir`. `sudo journalctl -u ssh -n 30 --no-pager` (or `/var/log/auth.log`) shows the server's reason. |
+| `Permission denied (publickey)` in "Upload release" | The public key is missing or wrong in `/home/usir/.ssh/authorized_keys`, the `SSH_PRIVATE_KEY` secret is incomplete (it must include the BEGIN/END lines), or `sshd_config` has `AllowUsers` without `usir`. |
 | `Host key verification failed` | `SSH_KNOWN_HOSTS` is empty or outdated (for example after reinstalling the server). Run `ssh-keyscan` again (step 8) and update the secret. |
 | `ERROR: /var/www/aviadrones/shared/.env is missing` | Create the file (step 7). |
 | `ERROR: the deploy user may not run 'sudo systemctl reload ...'` | The sudoers rule is missing or names a different PHP-FPM service than the `PHP_FPM_SERVICE` variable (step 6). Nothing was switched; fix it and re-run the workflow. |
