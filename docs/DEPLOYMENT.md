@@ -304,6 +304,23 @@ Use this new key only for this site. The other project's keys stay as they are, 
 
 Make sure DNS for `aviadrones.com` and `www.aviadrones.com` already points to the server (`dig +short aviadrones.com` shows `YOUR_SERVER_IP`).
 
+Until this step is done, Nginx answers `aviadrones.com` with its default HTTPS site, which is one of the other sites (usually the first file in `sites-enabled`). Visitors then get that site's certificate, its pages or a `403`.
+
+**Domain proxied by Cloudflare (orange cloud)?** `dig` shows Cloudflare addresses instead of `YOUR_SERVER_IP`. Use a Cloudflare origin certificate instead of 9a and 9b:
+
+1. In Cloudflare: **SSL/TLS › Origin Server › Create Certificate**, for `aviadrones.com` and `*.aviadrones.com`. Keep the page open.
+2. On the server, save the two parts it shows:
+   ```bash
+   sudo mkdir -p /etc/ssl/cloudflare
+   sudo nano /etc/ssl/cloudflare/aviadrones.com.pem   # paste "Origin Certificate"
+   sudo nano /etc/ssl/cloudflare/aviadrones.com.key   # paste "Private Key"
+   sudo chmod 600 /etc/ssl/cloudflare/aviadrones.com.key
+   ```
+3. In Cloudflare: **SSL/TLS › Overview**, set the mode to **Full (strict)**.
+4. In 9c, change the `ssl_certificate` lines to `/etc/ssl/cloudflare/aviadrones.com.pem`, the `ssl_certificate_key` lines to `/etc/ssl/cloudflare/aviadrones.com.key`, and delete the `include /etc/letsencrypt/options-ssl-nginx.conf;` lines.
+
+Browsers only ever see Cloudflare's own certificate; the origin certificate secures the connection from Cloudflare to the server and is valid for up to 15 years, so nothing needs renewing.
+
 **9a. Temporary HTTP site to obtain the certificate**
 
 ```bash
@@ -374,9 +391,9 @@ server {
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml application/xml text/plain;
 
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header Strict-Transport-Security "max-age=31536000" always;
+    # Pages get their security headers (HSTS, nosniff, Referrer-Policy, ...)
+    # from the app itself. Static files below never reach the app, so they
+    # get nosniff here.
 
     # Built CSS/JS/fonts have a hash in their names: cache them forever.
     location ^~ /build/ {
@@ -533,11 +550,14 @@ sudo tar -czf /var/backups/aviadrones-storage-$(date +%F).tar.gz -C /var/www/avi
 | `Permission denied (publickey)` in "Upload release" | The public key is missing or wrong in `/home/usir/.ssh/authorized_keys`, the `SSH_PRIVATE_KEY` secret is incomplete (it must include the BEGIN/END lines), or `sshd_config` has `AllowUsers` without `usir`. |
 | `Host key verification failed` | `SSH_KNOWN_HOSTS` is empty or outdated (for example after reinstalling the server). Run `ssh-keyscan` again (step 8) and update the secret. |
 | `ERROR: /var/www/aviadrones/shared/.env is missing` | Create the file (step 7). |
+| `ERROR: APP_KEY in .../shared/.env is empty` | Generate a key (step 7) and put the whole value after `APP_KEY=`, including `base64:`. |
 | `ERROR: the deploy user may not run 'sudo systemctl reload ...'` | The sudoers rule is missing or names a different PHP-FPM service than the `PHP_FPM_SERVICE` variable (step 6). Nothing was switched; fix it and re-run the workflow. |
 | Migrations fail with `could not connect` or `password authentication failed` | Check `DB_*` in `.env` against step 3. |
 | Migrations fail with `fe_sendauth: no password supplied` | Laravel read an empty `DB_PASSWORD`: the line is missing, empty, or cut short by an unquoted `#` (step 7 notes). |
 | Migrations fail with `role "aviadrones" does not exist` | The role was created in a different PostgreSQL cluster than the one on `DB_PORT` (step 3). |
 | Health check fails, `502 Bad Gateway` | PHP-FPM pool not running, or the socket path differs between step 5 and the Nginx file. Check `sudo systemctl status php8.5-fpm` and `ls -l /run/php/aviadrones.sock`. |
+| Health check fails, `403` with an "nginx" error page | Nginx refused the request. `sudo tail -n 20 /var/log/nginx/aviadrones.error.log /var/log/nginx/error.log` names the reason: `Permission denied` (Nginx cannot read the release; `namei -l /var/www/aviadrones/current/public/index.php` shows which folder blocks it), `directory index ... is forbidden` (the temporary config from step 9a is still active), or nothing logged (another site's `server` block answered; check `sudo nginx -T \| grep -n 'server_name.*aviadrones'`). |
+| Health check fails, `403` with a Cloudflare page | Cloudflare's bot protection blocks GitHub's servers. Allow the request in Cloudflare (Security › WAF: a skip rule for the path `/en` and the user agent `curl`), or remove the `APP_URL` variable to skip the check. |
 | Health check fails, `500` | Read the newest file in `shared/storage/logs`. Usually a wrong `.env` value. |
 | Health check fails, `404` or another site appears | The Nginx file is not enabled, or DNS does not point to this server yet (step 9). |
 | Image uploads fail in the admin | GD lacks AVIF/WebP support (step 2 check), or the upload limits in the pool (step 5) or `client_max_body_size` in Nginx are too low. |

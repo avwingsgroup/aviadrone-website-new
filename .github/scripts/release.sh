@@ -65,6 +65,15 @@ use_only_shared_env() {
     done
 }
 
+check_app_key() {
+    # Without APP_KEY every page fails with a 500, while migrations and caching
+    # still succeed, so catch it before the release goes live.
+    local key
+    key=$(sed -n 's/^APP_KEY=//p' "$1" | tail -n 1 | tr -d "\"' \r")
+    key=${key#base64:}
+    [ -n "$key" ] || fail "APP_KEY in $1 is empty. Generate one and add it (docs/DEPLOYMENT.md, step 7)."
+}
+
 point_current_at() {
     # Atomic swap: visitors get either the old or the new release, never a mix.
     ln -sfn "$1" "$app_root/current.next"
@@ -146,9 +155,17 @@ main() {
         dir="$app_root/releases/$release"
         [ -d "$dir" ] || fail "release folder $dir not found"
         [ -f "$app_root/shared/.env" ] || fail "$app_root/shared/.env is missing. Create it first (docs/DEPLOYMENT.md, step 7)."
+        check_app_key "$app_root/shared/.env"
         check_fpm_reload_allowed "$fpm_service"
 
         use_only_shared_env
+
+        # The deploy user may have a strict umask (for example 077). Nginx runs
+        # as another user and must be able to read public/ and the folders
+        # above it, so set the permissions explicitly.
+        umask 022
+        chmod -R u+rwX,go+rX,go-w "$dir"
+
         cd "$dir"
         link_shared_files "$app_root/shared"
 
@@ -162,6 +179,9 @@ main() {
 
         echo "--> Caching config, routes, views and events"
         "$php" artisan optimize
+        # The cached config holds the database password and APP_KEY: only the
+        # deploy user (which PHP-FPM runs as) may read it.
+        chmod 600 bootstrap/cache/config.php
 
         previous=$(live_release)
         point_current_at "$dir"
@@ -179,7 +199,10 @@ main() {
 
         # The newest release that went live before the current one.
         previous=$(deployed_releases_newest_first | awk -v live="$live" '($0 "") < (live "") { print; exit }')
-        [ -n "$previous" ] || fail "no earlier release that went live is available"
+        if [ -z "$previous" ]; then
+            echo "--> Nothing to roll back to: $live is the first release that went live, so it stays live."
+            exit 0
+        fi
 
         point_current_at "$app_root/releases/$previous"
         reload_fpm "$fpm_service"
